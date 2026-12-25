@@ -1,13 +1,16 @@
-#!name=高德地图 去广告净化（墨鱼版）
-#!desc=去除开屏广告、首页信息流与顶部推广、搜索热词、左下天气、路线规划广告，并清理底部角标、附近页与打车页推广
-#!author=@ddgksf2013（Loon 适配：zhanghaoanhui）
+#!name=高德地图 去广告净化（墨鱼版·开屏修复）
+#!desc=去除开屏广告（实时响应净化、云控开关关闭、预加载处理）、首页信息流与顶部推广、搜索热词、左下天气、路线规划广告，并清理底部角标、附近页与打车页推广
+#!author=@ddgksf2013（Loon 适配：zhanghaoanhui）；开屏修复补充
 #!homepage=https://github.com/zhanghaoanhui/fuck_ad
+#!date=2026-12-25
 
 [Rule]
 HOST-SUFFIX,optimus-ads.amap.com,DIRECT
 
 [Rewrite]
-^https?:\/\/.*\.amap\.com\/ws\/aos\/alimama\/splash_screen url reject-200
+# 实时开屏接口 splash_screen_rt 不再在这里 reject。抓包显示它被 reject 成空 200 后仍会出开屏，
+# 改为放行请求，由下面的 http-response 脚本把成功响应里的 data.custom_list 清空。
+^https?:\/\/.*\.amap\.com\/ws\/aos\/alimama\/splash_screen(?!_rt) url reject-200
 ^https?:\/\/.*\.amap\.com\/v\d\/ai_rec\/ url reject-dict
 ^https?:\/\/.*\.amap\.com\/ws\/faas\/amap-navigation\/card-service-route-plan\? url reject-dict
 ^https?:\/\/.*\.amap\.com\/ws\/boss\/order_web\/\w{8}_information url reject-200
@@ -19,7 +22,10 @@ HOST-SUFFIX,optimus-ads.amap.com,DIRECT
 [Script]
 http-response ^http:\/\/amdc\.m\.taobao\.com script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amdc.js, requires-body=true, timeout=30, tag=高德-amdc处理
 http-response ^https?:\/\/.*\.amap\.com\/ws\/message\/notice\/list script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-底部角标
-http-response ^https?:\/\/.*\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-首页右中广告
+# updatable：用本地 amap_splash_fix.js 同时完成原 amap.js 的首页推广清理 + 开屏云控开关关闭
+http-response ^https?:\/\/.*\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable script-path=amap_splash_fix.js, requires-body=true, timeout=30, tag=高德-开屏云控与首页广告
+# 实时开屏 splash_screen_rt：让请求成功返回，再清空响应里的 data.custom_list（支持 JSON 与 multipart/form-data）
+http-response ^https?:\/\/.*\.amap\.com\/ws\/aos\/alimama\/splash_screen_rt script-path=amap_splash_fix.js, requires-body=true, timeout=30, tag=高德-实时开屏广告
 http-response ^https?:\/\/.*\.amap\.com\/ws\/shield\/search\/nearbyrec_smart script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-附近页面
 http-response ^https?:\/\/.*\.amap\.com\/ws\/promotion-web\/resource script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-打车页面
 http-response ^https?:\/\/.*\.amap\.com\/ws\/faas\/amap-navigation\/main-page script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-首页底部
@@ -29,4 +35,4 @@ http-response ^https?:\/\/.*\.amap\.com\/ws\/shield\/dsp\/profile\/index\/nodefa
 http-response ^https?:\/\/.*\.amap\.com\/ws\/shield\/search\/new_hotword script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/amap.js, requires-body=true, timeout=30, tag=高德-搜索热词
 
 [MITM]
-hostname = %APPEND% m5.amap.com, m5-zb.amap.com, center.amap.com, amap-aos-info-nogw.amap.com, ai.amap.com
+hostname = %APPEND% m5.amap.com, m5-zb.amap.com, m5-x.amap.com, center.amap.com, amap-aos-info-nogw.amap.com, ai.amap.com
